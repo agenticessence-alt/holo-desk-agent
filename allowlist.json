@@ -1,0 +1,43 @@
+{
+  "commands": [
+    {
+      "id": "sys_uptime",
+      "label": "System Uptime & Load",
+      "description": "Show host uptime and 1/5/15 minute load averages (Android/Termux & Linux compatible).",
+      "argv": [
+        "python3",
+        "-c",
+        "import os, platform, time; s=int(time.clock_gettime(getattr(time,'CLOCK_BOOTTIME',time.CLOCK_MONOTONIC))); d,r=divmod(s,86400); h,r=divmod(r,3600); m,_=divmod(r,60); la=os.getloadavg(); print(f'{platform.node()} up {d}d {h}h {m}m | load average: {la[0]:.2f}, {la[1]:.2f}, {la[2]:.2f}')"
+      ],
+      "timeout": 5
+    },
+    {
+      "id": "agent_zero_status",
+      "label": "Agent Zero Status",
+      "description": "Check whether a local Agent Zero service is responding on 127.0.0.1:50001.",
+      "argv": ["curl", "-sS", "-m", "3", "-I", "http://127.0.0.1:50001/"],
+      "timeout": 6
+    },
+    {
+      "id": "disk_usage",
+      "label": "Disk Usage",
+      "description": "Display human-readable filesystem disk usage for the HoloDeck workspace.",
+      "argv": ["df", "-h", "."],
+      "timeout": 5
+    },
+    {
+      "id": "network_info",
+      "label": "Network Interfaces",
+      "description": "List local network interfaces and assigned IP addresses.",
+      "argv": ["ip", "-br", "addr"],
+      "timeout": 5
+    },
+    {
+      "id": "tail_holodeck_log",
+      "label": "Tail HoloDeck Log",
+      "description": "Show the latest 40 lines from data/holodeck.log.",
+      "argv": ["tail", "-n", "40", "data/holodeck.log"],
+      "timeout": 5
+    }
+  ]
+}

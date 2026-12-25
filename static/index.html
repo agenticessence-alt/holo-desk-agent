@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040914" />
+  <title>HoloDeck // Holographic AI Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Full-bleed 3D Three.js Stage -->
+  <canvas id="holo-canvas" aria-label="HoloDeck 3D Holographic Stage"></canvas>
+
+  <!-- Subtle HUD Scanline & Corner Reticle Overlay -->
+  <div class="hud-vignette" aria-hidden="true"></div>
+  <div class="hud-corners" aria-hidden="true">
+    <span class="corner tl"></span>
+    <span class="corner tr"></span>
+    <span class="corner bl"></span>
+    <span class="corner br"></span>
+  </div>
+
+  <!-- Main Interactive HUD Overlay -->
+  <div id="hud-root" class="hud-root">
+    <!-- TOP HUD BAR -->
+    <header class="top-hud" role="banner">
+      <div class="hud-left">
+        <div class="brand-badge" title="HoloDeck Holographic Desk Agent">
+          <span class="brand-hex" aria-hidden="true">◈</span>
+          <div class="brand-text">
+            <span class="brand-title">HOLODECK</span>
+            <span class="brand-sub">HOLO-DESK OS</span>
+          </div>
+        </div>
+
+        <div id="state-pill" class="state-pill state-idle" role="status" aria-live="polite">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="state-label" class="state-label">IDLE</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <button id="llm-status-pill" class="status-pill status-checking" type="button" title="LLM Provider Connection Status — tap to configure">
+          <span class="status-led" aria-hidden="true"></span>
+          <span id="llm-status-text">CHECKING LLM...</span>
+        </button>
+
+        <div id="demo-badge" class="demo-badge hidden" title="Demo Mode is enabled in Settings">
+          <span class="demo-icon" aria-hidden="true">⚡</span>
+          <span>DEMO MODE</span>
+        </div>
+
+        <div id="transport-pill" class="transport-pill" title="Realtime Event Link">
+          <span id="transport-dot" class="transport-dot"></span>
+          <span id="transport-label">CONNECTING</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-system-status" class="hud-btn" type="button" title="Run System Status Check">
+          <span class="btn-icon" aria-hidden="true">◎</span>
+          <span class="btn-text">Status</span>
+        </button>
+        <button id="btn-open-terminal" class="hud-btn" type="button" title="Open Holographic Terminal">
+          <span class="btn-icon" aria-hidden="true">&gt;_</span>
+          <span class="btn-text">Terminal</span>
+        </button>
+        <button id="btn-dismiss-panels" class="hud-btn hud-btn-amber" type="button" title="Dismiss All Floating Panels">
+          <span class="btn-icon" aria-hidden="true">✕</span>
+          <span class="btn-text">Dismiss</span>
+        </button>
+        <button id="btn-settings" class="hud-btn hud-btn-icon" type="button" aria-label="Open Settings" title="Settings">
+          <span class="btn-icon" aria-hidden="true">⚙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOUD UNMISTAKABLE LLM UNREACHABLE / ERROR BANNER -->
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="assertive">
+      <div class="alert-banner-left">
+        <span class="alert-icon" aria-hidden="true">⚠</span>
+        <div class="alert-copy">
+          <strong id="alert-title">LLM UNREACHABLE</strong>
+          <span id="alert-message">Configured LLM endpoint could not be reached. Configure a provider or enable Demo Mode in Settings.</span>
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button id="btn-alert-retry" class="alert-btn" type="button">Retry</button>
+        <button id="btn-alert-settings" class="alert-btn alert-btn-primary" type="button">Open Settings</button>
+        <button id="btn-alert-close" class="alert-btn alert-btn-dismiss" type="button" aria-label="Dismiss alert">✕</button>
+      </div>
+    </div>
+
+    <!-- FLOATING DRAGGABLE / RESIZABLE CONTENT PANELS STAGE -->
+    <main id="panel-stage" class="panel-stage" aria-label="Holographic Content Panels"></main>
+
+    <!-- BOTTOM DOCK: SUBTITLE BAR + HUGE PUSH-TO-TALK + COMMAND INPUT -->
+    <footer class="bottom-dock" role="contentinfo">
+      <div id="subtitle-bar" class="subtitle-bar" aria-live="polite">
+        <span id="subtitle-speaker" class="subtitle-speaker">HOLODECK</span>
+        <span id="subtitle-text" class="subtitle-text">Holographic interface online. Hold Space or tap the mic to speak.</span>
+      </div>
+
+      <div class="dock-controls">
+        <!-- Huge Push-To-Talk Mic Button -->
+        <div class="ptt-wrap">
+          <div id="ptt-ring" class="ptt-ring" aria-hidden="true"></div>
+          <button id="btn-ptt" class="ptt-btn" type="button" aria-label="Push to Talk (Spacebar)" title="Tap or Hold Spacebar to Speak">
+            <span class="ptt-mic-icon" aria-hidden="true">🎙</span>
+            <span id="ptt-label" class="ptt-label">TALK</span>
+          </button>
+        </div>
+
+        <!-- Text Command Form -->
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input
+            id="chat-input"
+            class="chat-input"
+            type="text"
+            placeholder="Ask HoloDeck anything or run a command..."
+            aria-label="Command or message input"
+          />
+          <button id="btn-stop-speech" class="dock-btn dock-btn-stop hidden" type="button" title="Stop Speaking" aria-label="Stop Speaking">
+            ■
+          </button>
+          <button id="btn-send" class="dock-btn dock-btn-send" type="submit" aria-label="Send Command">
+            <span>SEND</span>
+            <span aria-hidden="true">➤</span>
+          </button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SLIDE-OVER SETTINGS DRAWER -->
+  <div id="settings-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="settings-drawer" class="settings-drawer" aria-label="HoloDeck Settings" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <span class="drawer-icon" aria-hidden="true">⚙</span>
+        <div>
+          <h2>HOLODECK SETTINGS</h2>
+          <p class="drawer-subtitle">LLM Provider, Voice, Avatar &amp; Thermal Controls</p>
+        </div>
+      </div>
+      <button id="btn-close-settings" class="drawer-close-btn" type="button" aria-label="Close Settings">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- LLM Provider Section -->
+      <section class="settings-section">
+        <h3 class="section-title">LLM Provider</h3>
+
+        <div class="form-field">
+          <label for="cfg-mode">Provider Mode</label>
+          <select id="cfg-mode" class="holo-select">
+            <option value="openai_compatible">OpenAI-Compatible (Ollama / vLLM / LM Studio / OpenAI)</option>
+            <option value="agent_zero">Agent Zero (REST / Webhook Bridge)</option>
+            <option value="hermes">Hermes (Local Gateway / CLI Bridge)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-base-url">Base URL / Endpoint</label>
+          <input id="cfg-base-url" class="holo-input" type="text" placeholder="http://127.0.0.1:11434/v1" />
+          <div class="preset-row">
+            <button class="preset-chip" type="button" data-preset-mode="openai_compatible" data-preset-url="http://127.0.0.1:11434/v1" data-preset-model="llama3.2">Ollama Local</button>
+            <button class="preset-chip" type="button" data-preset-mode="openai_compatible" data-preset-url="https://api.openai.com/v1" data-preset-model="gpt-4o-mini">OpenAI</button>
+            <button class="preset-chip" type="button" data-preset-mode="agent_zero" data-preset-url="http://127.0.0.1:50001/api/message" data-preset-model="agent-zero">Agent Zero</button>
+            <button class="preset-chip" type="button" data-preset-mode="hermes" data-preset-url="cli:hermes" data-preset-model="hermes">Hermes CLI</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="cfg-api-key">API Key</label>
+            <span id="cfg-api-key-status" class="key-status-badge">Not set</span>
+          </div>
+          <div class="key-input-row">
+            <input id="cfg-api-key" class="holo-input" type="password" placeholder="Enter new key to update (never prefilled)" autocomplete="new-password" />
+            <button id="btn-clear-api-key" class="holo-btn-sm holo-btn-danger" type="button" title="Clear stored API key">Clear Key</button>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="cfg-model-name">Model Name</label>
+            <input id="cfg-model-name" class="holo-input" type="text" placeholder="llama3.2" />
+          </div>
+          <div class="form-field">
+            <label for="cfg-max-steps">Max Steps (1–15)</label>
+            <input id="cfg-max-steps" class="holo-input" type="number" min="1" max="15" value="5" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-system-prompt">System Prompt</label>
+          <textarea id="cfg-system-prompt" class="holo-textarea" rows="3" placeholder="Concise holographic desk assistant system prompt..."></textarea>
+        </div>
+
+        <!-- Demo Mode Toggle -->
+        <div class="toggle-card">
+          <div class="toggle-copy">
+            <strong>Demo Mode (Offline Scripted Agent)</strong>
+            <span>Off by default. When enabled, simulates agent reasoning while running real local tools without an LLM.</span>
+          </div>
+          <label class="holo-switch" aria-label="Toggle Demo Mode">
+            <input id="cfg-demo-mode" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <!-- Test & Save Buttons -->
+        <div class="drawer-action-row">
+          <button id="btn-test-conn" class="holo-btn holo-btn-amber" type="button">Test Connection</button>
+          <button id="btn-save-config" class="holo-btn holo-btn-primary" type="button">Save Settings</button>
+        </div>
+        <div id="cfg-test-result" class="test-result hidden" role="status"></div>
+      </section>
+
+      <!-- Voice & Lip-Sync Section -->
+      <section class="settings-section">
+        <h3 class="section-title">Voice &amp; Lip-Sync</h3>
+
+        <div class="form-field">
+          <label for="cfg-voice-select">Browser Speech Voice</label>
+          <div class="key-input-row">
+            <select id="cfg-voice-select" class="holo-select">
+              <option value="">Default System Voice</option>
+            </select>
+            <button id="btn-test-voice" class="holo-btn-sm" type="button">Test</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-tts-url">Pluggable TTS Audio URL (Optional)</label>
+          <input id="cfg-tts-url" class="holo-input" type="url" placeholder="http://127.0.0.1:5002/api/tts (blank = Web Speech)" />
+          <span class="field-hint">When set, audio routes through Web Audio AnalyserNode for real-time lip-sync.</span>
+        </div>
+      </section>
+
+      <!-- 3D Avatar Swap Section -->
+      <section class="settings-section">
+        <h3 class="section-title">3D Hologram Avatar</h3>
+
+        <div class="form-field">
+          <label for="cfg-avatar-file">Load Custom Avatar (.glb / .vrm)</label>
+          <div class="avatar-upload-row">
+            <label class="holo-btn holo-btn-file" for="cfg-avatar-file">
+              <span>Choose .glb / .vrm</span>
+              <input id="cfg-avatar-file" type="file" accept=".glb,.vrm" hidden />
+            </label>
+            <button id="btn-reset-avatar" class="holo-btn holo-btn-outline" type="button">Reset Wireframe</button>
+          </div>
+          <span id="avatar-status-text" class="field-hint">Active: Built-in HoloDeck Wireframe Humanoid</span>
+        </div>
+      </section>
+
+      <!-- Thermal / FPS Cap Section -->
+      <section class="settings-section">
+        <h3 class="section-title">Thermal &amp; Display Cap (ScreenOnAuto)</h3>
+        <div class="fps-selector" role="radiogroup" aria-label="3D Render FPS Cap">
+          <button class="fps-btn" type="button" data-fps="30">30 FPS<small>Coolest</small></button>
+          <button class="fps-btn active" type="button" data-fps="45">45 FPS<small>Balanced</small></button>
+          <button class="fps-btn" type="button" data-fps="60">60 FPS<small>Ultra</small></button>
+        </div>
+        <span class="field-hint">Default 45 FPS caps GPU draw calls to prevent phone overheating during Android Auto mirroring.</span>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Vendored Offline Three.js r128 + HoloDeck Modules -->
+  <script src="/static/vendor/three.min.js"></script>
+  <script src="/static/js/scene.js"></script>
+  <script src="/static/js/voice.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
